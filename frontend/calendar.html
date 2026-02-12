@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Academic Calendar</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #eef;
+      padding: 20px;
+    }
+    .card {
+      background: white;
+      padding: 15px;
+      margin-top: 20px;
+      border-radius: 6px;
+    }
+    select, button {
+      padding: 6px;
+      margin: 5px;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Academic Calendar</h2>
+
+<!-- SELECTION -->
+<select id="batch">
+  <option value="">Select Batch</option>
+  <option>2022-2026</option>
+  <option>2023-2027</option>
+  <option>2024-2028</option>
+  <option>2025-2029</option>
+  <option>2024-2026</option>
+  <option>2025-2027</option>
+</select>
+
+<select id="program">
+  <option value="">Program</option>
+  <option>BE</option>
+  <option>BTECH</option>
+  <option>ME</option>
+  <option>MBA</option>
+</select>
+
+<select id="course">
+  <option value="">Course</option>
+  <option>Computer Technology</option>
+  <option>Computer Science</option>
+  <option>ECE</option>
+  <option>EEE</option>
+  <option>Mechanical</option>
+  <option>AIML</option>
+  <option>AI&DS</option>
+</select>
+
+<select id="semester">
+  <option value="">Semester</option>
+  <option>1</option>
+  <option>2</option>
+  <option>3</option>
+  <option>4</option>
+  <option>5</option>
+  <option>6</option>
+  <option>7</option>
+  <option>8</option>
+</select>
+
+<button onclick="loadCalendar()">View Calendar</button>
+
+<div id="calendar"></div>
+
+<script>
+async function loadCalendar() {
+  const batch = document.getElementById("batch").value;
+  const program = document.getElementById("program").value;
+  const course = document.getElementById("course").value;
+  const semester = document.getElementById("semester").value;
+
+  if (!batch || !program || !course || !semester) {
+    alert("Please select all fields");
+    return;
+  }
+
+  try {
+    const res = await fetch(
+      `http://localhost:5000/api/calendar?batch=${batch}&program=${program}&course=${course}&semester=${semester}`
+    );
+
+    if (!res.ok) {
+      document.getElementById("calendar").innerHTML = "No calendar found";
+      return;
+    }
+
+    const c = await res.json();
+
+    document.getElementById("calendar").innerHTML = `
+      <div class="card">
+        <h3>${c.program} - ${c.course}</h3>
+        <p><b>Batch:</b> ${c.batch}</p>
+        <p><b>Semester:</b> ${c.semester}</p>
+
+        <p><b>Semester Start:</b> ${c.semesterStart}</p>
+        <p><b>Internal Test 1:</b> ${c.internal1}</p>
+        <p><b>Internal Test 2:</b> ${c.internal2}</p>
+
+        ${c.projectReview ? `<p><b>Project Review:</b> ${c.projectReview}</p>` : ""}
+
+        <p><b>Exam Start:</b> ${c.examStart}</p>
+        <p><b>Exam End:</b> ${c.examEnd}</p>
+        <p><b>Semester End:</b> ${c.semesterEnd}</p>
+      </div>
+    `;
+  } catch (error) {
+    alert("Server not running");
+  }
+}
+</script>
+
+</body>
+</html>

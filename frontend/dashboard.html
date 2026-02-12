@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Academic Calendar Dashboard</title>
+  <link rel="stylesheet"
+   href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f1f5f9;
+      margin: 0;
+    }
+
+    header {
+      background: #1e3c72;
+      color: white;
+      padding: 15px 25px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+    }
+
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .profile i {
+      font-size: 24px;
+      background: rgba(255,255,255,0.2);
+      padding: 10px;
+      border-radius: 50%;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .bell {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .badge {
+      position: absolute;
+      top: -5px;
+      right: -8px;
+      background: red;
+      color: white;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 50%;
+      display: none;
+    }
+
+    .container {
+      width: 420px;
+      margin: 40px auto;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+
+    select, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+    }
+
+    button {
+      background: #1e3c72;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div class="profile">
+    <i class="fa-solid fa-user-graduate"></i>
+    <span id="userName"></span>
+  </div>
+
+  <div class="header-right">
+
+    <div class="bell" onclick="goToNotifications()">
+      <i class="fa-solid fa-bell"></i>
+      <span id="badge" class="badge">0</span>
+    </div>
+
+    <button onclick="logout()">
+      <i class="fa-solid fa-right-from-bracket"></i> Logout
+    </button>
+  </div>
+</header>
+
+<div class="container">
+  <select id="program">
+    <option value="BE">B.E</option>
+    <option value="BTECH">B.Tech</option>
+    <option value="ME">M.E</option>
+    <option value="MBA">MBA</option>
+  </select>
+
+  <select id="batch">
+    <option>2022-2026</option>
+    <option>2023-2027</option>
+    <option>2024-2028</option>
+  </select>
+
+  <button onclick="viewCalendar()">View Calendar</button>
+</div>
+
+<script>
+
+/* =========================
+   USER AUTH
+========================= */
+
+const user = JSON.parse(localStorage.getItem("user"));
+if (!user) {
+  location.href = "login.html";
+}
+
+/* PROFILE NAME IN UPPERCASE */
+document.getElementById("userName").innerText = user.name.toUpperCase();
+
+/* =========================
+   LOGOUT
+========================= */
+
+function logout() {
+  localStorage.clear();
+  location.href = "login.html";
+}
+
+/* =========================
+   VIEW CALENDAR
+========================= */
+
+function viewCalendar(){
+  const program = document.getElementById("program").value;
+  const batch = document.getElementById("batch").value;
+
+  localStorage.setItem("selectedProgram", program);
+  localStorage.setItem("selectedBatch", batch);
+
+  window.location.href = "calendar-details.html";
+}
+
+/* =========================
+   GO TO NOTIFICATION PAGE
+========================= */
+
+function goToNotifications(){
+
+  const program = document.getElementById("program").value;
+  const batch = document.getElementById("batch").value;
+
+  localStorage.setItem("selectedProgram", program);
+  localStorage.setItem("selectedBatch", batch);
+
+  window.location.href = "notification.html";
+}
+
+/* =========================
+   LOAD NOTIFICATION COUNT
+========================= */
+
+function loadNotifications(){
+
+  const program = document.getElementById("program").value;
+  const batch = document.getElementById("batch").value;
+
+  fetch(`http://localhost:5000/api/notification?program=${program}&batch=${batch}`)
+  .then(res => res.json())
+  .then(data => {
+
+    let count = 0;
+
+    if(data.academics) count += data.academics.length;
+    if(data.holidays) count += data.holidays.length;
+    if(data.events) count += data.events.length;
+
+    if(count > 0){
+      document.getElementById("badge").style.display = "block";
+      document.getElementById("badge").innerText = count;
+    } else {
+      document.getElementById("badge").style.display = "none";
+    }
+
+  })
+  .catch(err => {
+    console.log("Notification load error:", err);
+  });
+}
+
+/* Load on page start */
+loadNotifications();
+
+</script>
+
+</body>
+</html>

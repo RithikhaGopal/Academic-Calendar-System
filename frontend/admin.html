@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin - Academic Calendar Portal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+body { margin:0; font-family:'Segoe UI',sans-serif; background:#f1f5f9; }
+.layout { display:flex; height:100vh; }
+.sidebar { width:230px; background:#1e3c72; color:white; padding-top:20px; position:relative; }
+.sidebar h2 { text-align:center; margin-bottom:20px; }
+.profile { text-align:center; margin-bottom:20px; }
+.profile i { font-size:40px; }
+.sidebar a { display:block; padding:15px 20px; color:white; text-decoration:none; cursor:pointer; }
+.sidebar a:hover { background:#2a5298; }
+.logout { position:absolute; bottom:20px; width:190px; margin-left:20px; background:#ff4d4d; padding:10px; border:none; color:white; cursor:pointer; }
+
+.main { flex:1; padding:30px; overflow-y:auto; }
+input, select, button { width:100%; padding:10px; margin:8px 0; }
+button { background:#1e3c72; color:white; border:none; border-radius:5px; cursor:pointer; }
+button:hover { background:#2a5298; }
+
+.section { display:none; }
+
+.data-card { background:white; padding:15px; margin-top:10px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; }
+.card-content { font-size:14px; }
+.card-actions button { width:auto; padding:5px 10px; font-size:12px; margin-left:5px; }
+.edit-btn { background:orange; }
+.delete-btn { background:red; }
+
+.manage-buttons button{ width:auto; margin-right:10px; }
+</style>
+</head>
+
+<body>
+<div class="layout">
+
+<div class="sidebar">
+<h2>Admin Panel</h2>
+<div class="profile">
+<i class="fa-solid fa-user-circle"></i>
+<p>Admin</p>
+</div>
+
+<a onclick="showSection('academic')"><i class="fa fa-book"></i> Academic</a>
+<a onclick="showSection('holiday')"><i class="fa fa-calendar"></i> Holidays</a>
+<a onclick="showSection('event')"><i class="fa fa-star"></i> Events</a>
+<a onclick="showSection('manage')"><i class="fa fa-database"></i> Manage Data</a>
+
+<button class="logout" onclick="logout()">Logout</button>
+</div>
+
+<div class="main">
+
+<!-- ACADEMIC -->
+<div id="academic" class="section">
+<h2>Add Academic Details</h2>
+
+<select id="program" onchange="loadSemesters()">
+<option value="">Select Program</option>
+<option>BE</option>
+<option>BTECH</option>
+<option>ME</option>
+<option>MBA</option>
+</select>
+
+<select id="semester">
+<option value="">Select Semester</option>
+</select>
+
+<input type="text" id="course" placeholder="Course Name">
+<input type="text" id="batch" placeholder="Batch (2023-2027)">
+
+<label>Semester Start</label>
+<input type="date" id="semesterStart">
+
+<label>Internal Test 1</label>
+<input type="date" id="internal1">
+
+<label>Internal Test 2</label>
+<input type="date" id="internal2">
+
+<label>Project Review</label>
+<input type="date" id="projectReview">
+
+<label>Study Holiday</label>
+<input type="date" id="studyHoliday">
+
+<label>Semester Exam Start</label>
+<input type="date" id="examStart">
+
+<label>Semester Exam End</label>
+<input type="date" id="examEnd">
+
+<label>Semester End</label>
+<input type="date" id="semesterEnd">
+
+<label>Semester Holiday</label>
+<input type="date" id="semesterHoliday">
+
+<label>Next Semester Start</label>
+<input type="date" id="nextSemesterStart">
+
+<button onclick="saveAcademic()">Save Academic</button>
+</div>
+
+<!-- HOLIDAY -->
+<div id="holiday" class="section">
+<h2>Add Holiday</h2>
+<input type="text" id="holidayName" placeholder="Holiday Name">
+<input type="date" id="holidayFrom">
+<input type="date" id="holidayTo">
+<button onclick="saveHoliday()">Save Holiday</button>
+</div>
+
+<!-- EVENT -->
+<div id="event" class="section">
+<h2>Add Event</h2>
+<input type="text" id="eventName" placeholder="Event Name">
+<input type="date" id="eventFrom">
+<input type="date" id="eventTo">
+<button onclick="saveEvent()">Save Event</button>
+</div>
+
+<!-- MANAGE -->
+<div id="manage" class="section">
+<h2>Manage Data</h2>
+
+<div class="manage-buttons">
+<button onclick="loadAcademic()">View Academic</button>
+<button onclick="loadHoliday()">View Holiday</button>
+<button onclick="loadEvent()">View Event</button>
+</div>
+
+<div id="dataList"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+
+let editId = null;
+let editType = null;
+
+function showSection(id){
+document.querySelectorAll(".section").forEach(s=>s.style.display="none");
+document.getElementById(id).style.display="block";
+}
+
+showSection('academic');
+
+function logout(){
+localStorage.clear();
+window.location.href="login.html";
+}
+
+function loadSemesters(){
+let program=document.getElementById("program").value;
+let sem=document.getElementById("semester");
+sem.innerHTML='<option value="">Select Semester</option>';
+let count=(program==="BE"||program==="BTECH")?8:4;
+for(let i=1;i<=count;i++){
+let type=(i%2===1)?"Odd":"Even";
+sem.innerHTML+=`<option value="${i}">${i} (${type})</option>`;
+}
+}
+
+function formatDate(date){
+if(!date) return "";
+return date.split("T")[0];
+}
+
+/* SAVE */
+function saveAcademic(){
+let url="http://localhost:5000/api/calendar";
+let method="POST";
+
+if(editType==="academic"){
+url+="/"+editId;
+method="PUT";
+}
+
+fetch(url,{
+method:method,
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+program:program.value,
+semester:semester.value,
+course:course.value,
+batch:batch.value,
+semesterStart:semesterStart.value,
+internal1:internal1.value,
+internal2:internal2.value,
+projectReview:projectReview.value,
+studyHoliday:studyHoliday.value,
+examStart:examStart.value,
+examEnd:examEnd.value,
+semesterEnd:semesterEnd.value,
+semesterHoliday:semesterHoliday.value,
+nextSemesterStart:nextSemesterStart.value
+})
+}).then(()=>{ alert("Saved Successfully"); editId=null; editType=null; });
+}
+
+function saveHoliday(){
+let url="http://localhost:5000/api/holiday";
+let method="POST";
+
+if(editType==="holiday"){
+url+="/"+editId;
+method="PUT";
+}
+
+fetch(url,{
+method:method,
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+name:holidayName.value,
+from:holidayFrom.value,
+to:holidayTo.value
+})
+}).then(()=>{ alert("Saved Successfully"); editId=null; editType=null; });
+}
+
+function saveEvent(){
+let url="http://localhost:5000/api/event";
+let method="POST";
+
+if(editType==="event"){
+url+="/"+editId;
+method="PUT";
+}
+
+fetch(url,{
+method:method,
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+name:eventName.value,
+from:eventFrom.value,
+to:eventTo.value
+})
+}).then(()=>{ alert("Saved Successfully"); editId=null; editType=null; });
+}
+
+/* LOAD (VIEW BUTTON FIXED) */
+
+function loadAcademic(){
+fetch("http://localhost:5000/api/calendar")
+.then(res=>res.json())
+.then(data=>{
+let html="";
+data.forEach(d=>{
+html+=`
+<div class="data-card">
+<div class="card-content">
+<b>${d.program} - Sem ${d.semester}</b><br>
+${d.course} (${d.batch})
+</div>
+<div class="card-actions">
+<button class="edit-btn" onclick="editAcademic('${d._id}')">Edit</button>
+<button class="delete-btn" onclick="deleteAcademic('${d._id}')">Delete</button>
+</div>
+</div>`;
+});
+document.getElementById("dataList").innerHTML=html || "<h3>No Academic Data</h3>";
+});
+}
+
+function loadHoliday(){
+fetch("http://localhost:5000/api/holiday")
+.then(res=>res.json())
+.then(data=>{
+let html="";
+data.forEach(d=>{
+html+=`
+<div class="data-card">
+<div class="card-content">
+<b>${d.name}</b><br>${d.from} to ${d.to}
+</div>
+<div class="card-actions">
+<button class="edit-btn" onclick="editHoliday('${d._id}')">Edit</button>
+<button class="delete-btn" onclick="deleteHoliday('${d._id}')">Delete</button>
+</div>
+</div>`;
+});
+document.getElementById("dataList").innerHTML=html || "<h3>No Holiday</h3>";
+});
+}
+
+function loadEvent(){
+fetch("http://localhost:5000/api/event")
+.then(res=>res.json())
+.then(data=>{
+let html="";
+data.forEach(d=>{
+html+=`
+<div class="data-card">
+<div class="card-content">
+<b>${d.name}</b><br>${d.from} to ${d.to}
+</div>
+<div class="card-actions">
+<button class="edit-btn" onclick="editEvent('${d._id}')">Edit</button>
+<button class="delete-btn" onclick="deleteEvent('${d._id}')">Delete</button>
+</div>
+</div>`;
+});
+document.getElementById("dataList").innerHTML=html || "<h3>No Event</h3>";
+});
+}
+
+/* DELETE */
+function deleteAcademic(id){ fetch("http://localhost:5000/api/calendar/"+id,{method:"DELETE"}).then(()=>loadAcademic()); }
+function deleteHoliday(id){ fetch("http://localhost:5000/api/holiday/"+id,{method:"DELETE"}).then(()=>loadHoliday()); }
+function deleteEvent(id){ fetch("http://localhost:5000/api/event/"+id,{method:"DELETE"}).then(()=>loadEvent()); }
+
+/* EDIT (FORM BASED) */
+
+function editAcademic(id){
+fetch("http://localhost:5000/api/calendar/"+id)
+.then(res=>res.json())
+.then(d=>{
+showSection('academic');
+editId=id;
+editType="academic";
+
+program.value=d.program;
+loadSemesters();
+semester.value=d.semester;
+course.value=d.course;
+batch.value=d.batch;
+semesterStart.value=formatDate(d.semesterStart);
+internal1.value=formatDate(d.internal1);
+internal2.value=formatDate(d.internal2);
+projectReview.value=formatDate(d.projectReview);
+studyHoliday.value=formatDate(d.studyHoliday);
+examStart.value=formatDate(d.examStart);
+examEnd.value=formatDate(d.examEnd);
+semesterEnd.value=formatDate(d.semesterEnd);
+semesterHoliday.value=formatDate(d.semesterHoliday);
+nextSemesterStart.value=formatDate(d.nextSemesterStart);
+});
+}
+
+function editHoliday(id){
+fetch("http://localhost:5000/api/holiday/"+id)
+.then(res=>res.json())
+.then(d=>{
+showSection('holiday');
+editId=id;
+editType="holiday";
+
+holidayName.value=d.name;
+holidayFrom.value=formatDate(d.from);
+holidayTo.value=formatDate(d.to);
+});
+}
+
+function editEvent(id){
+fetch("http://localhost:5000/api/event/"+id)
+.then(res=>res.json())
+.then(d=>{
+showSection('event');
+editId=id;
+editType="event";
+
+eventName.value=d.name;
+eventFrom.value=formatDate(d.from);
+eventTo.value=formatDate(d.to);
+});
+}
+
+</script>
+</body>
+</html>

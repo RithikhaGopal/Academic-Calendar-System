@@ -1,0 +1,23 @@
+{
+  "batchName": "2023-2027",
+  "course": "B.E CSE",
+  "semester": 6,
+  "dates": {
+    "semesterStart": "2025-12-15",
+    "pt1": "2026-02-23",
+    "pt2": "2026-04-13",
+    "examStart": "2026-05-04",
+    "examEnd": "2026-05-22",
+    "holidays": [
+      "2026-01-01",
+      "2026-01-26",
+      "2026-03-25",
+      "2026-04-14"
+    ],
+    "events": [
+      "Semester Inauguration",
+      "Tech Symposium",
+      "Industrial Visit"
+    ]
+  }
+}

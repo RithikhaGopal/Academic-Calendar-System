@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Academic Calendar Portal</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4f6f9;
+      display: flex;
+    }
+
+    .sidebar {
+      width: 220px;
+      background: #1e3c72;
+      color: white;
+      min-height: 100vh;
+      padding-top: 20px;
+      position: relative;
+    }
+
+    .sidebar h2 {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .sidebar a {
+      display: block;
+      padding: 12px 20px;
+      color: white;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .sidebar a:hover {
+      background: #163060;
+    }
+
+    .logout {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      right: 20px;
+      background: #ff4d4d;
+      padding: 10px;
+      text-align: center;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .main {
+      flex: 1;
+      padding: 30px;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+
+    h3 {
+      margin-top: 0;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="sidebar">
+  <h2>Academic Portal</h2>
+
+  <a onclick="loadAcademic()"><i class="fa-solid fa-book"></i> Academic</a>
+  <a onclick="loadHolidays()"><i class="fa-solid fa-calendar"></i> Holidays</a>
+  <a onclick="loadEvents()"><i class="fa-solid fa-star"></i> Events</a>
+
+  <div class="logout" onclick="logout()">Logout</div>
+</div>
+
+<div class="main">
+  <div id="content"></div>
+</div>
+
+<script>
+
+/* ===========================
+   PROTECT PAGE
+=========================== */
+
+const program = localStorage.getItem("selectedProgram");
+const batch = localStorage.getItem("selectedBatch");
+
+if (!program || !batch) {
+  window.location.href = "dashboard.html";
+}
+
+function logout(){
+  localStorage.clear();
+  window.location.href = "login.html";
+}
+
+/* ===========================
+   LOAD ACADEMIC
+=========================== */
+async function loadAcademic(){
+  try {
+
+    const res = await fetch(`http://localhost:5000/api/calendar?program=${program}&batch=${batch}`);
+
+    if (!res.ok) {
+      document.getElementById("content").innerHTML =
+        "<div class='card'><h3>Server Error Loading Academic</h3></div>";
+      return;
+    }
+
+    const data = await res.json();
+
+    if (!data || data.length === 0){
+      document.getElementById("content").innerHTML =
+        "<div class='card'><h3>No Academic Found</h3></div>";
+      return;
+    }
+
+    let html = "";
+
+    data.forEach(c => {
+      html += `
+      <div class="card">
+        <h3>${c.program} - ${c.course}</h3>
+        Batch: ${c.batch}<br>
+        Semester: ${c.semester}<br><br>
+        Semester Start: ${c.semesterStart}<br>
+        Internal 1: ${c.internal1}<br>
+        Internal 2: ${c.internal2}<br>
+        Project Review: ${c.projectReview || "N/A"}<br>
+        Exam: ${c.examStart} to ${c.examEnd}<br>
+        Semester End: ${c.semesterEnd}
+      </div>`;
+    });
+
+    document.getElementById("content").innerHTML = html;
+
+  } catch (err) {
+    document.getElementById("content").innerHTML =
+      "<div class='card'><h3>Network Error</h3></div>";
+  }
+}
+
+
+/* ===========================
+   LOAD HOLIDAYS
+=========================== */
+async function loadHolidays(){
+  try {
+
+    const res = await fetch(`http://localhost:5000/api/holiday?program=${program}&batch=${batch}`);
+
+    if (!res.ok) {
+      document.getElementById("content").innerHTML =
+        "<div class='card'><h3>Server Error Loading Holidays</h3></div>";
+      return;
+    }
+
+    const data = await res.json();
+
+    if (!data || data.length === 0){
+      document.getElementById("content").innerHTML =
+        "<div class='card'><h3>No Holiday Found</h3></div>";
+      return;
+    }
+
+    let html = "";
+
+    data.forEach(h => {
+      html += `
+      <div class="card">
+        <h3>${h.name}</h3>
+        From: ${h.from}<br>
+        To: ${h.to}
+      </div>`;
+    });
+
+    document.getElementById("content").innerHTML = html;
+
+  } catch (err) {
+    document.getElementById("content").innerHTML =
+      "<div class='card'><h3>Network Error</h3></div>";
+  }
+}
+
+
+/* ===========================
+   LOAD EVENTS
+=========================== */
+async function loadEvents(){
+  try {
+
+    const res = await fetch(`http://localhost:5000/api/event?program=${program}&batch=${batch}`);
+
+    if (!res.ok) {
+      document.getElementById("content").innerHTML =
+        "<div class='card'><h3>Server Error Loading Events</h3></div>";
+      return;
+    }
+
+    const data = await res.json();
+
+    if (!data || data.length === 0){
+      document.getElementById("content").innerHTML =
+        "<div class='card'><h3>No Events Found</h3></div>";
+      return;
+    }
+
+    let html = "";
+
+    data.forEach(e => {
+      html += `
+      <div class="card">
+        <h3>${e.name}</h3>
+        From: ${e.from}<br>
+        To: ${e.to}
+      </div>`;
+    });
+
+    document.getElementById("content").innerHTML = html;
+
+  } catch (err) {
+    document.getElementById("content").innerHTML =
+      "<div class='card'><h3>Network Error</h3></div>";
+  }
+}
+
+
+/* ===========================
+   LOAD ACADEMIC BY DEFAULT
+=========================== */
+loadAcademic();
+
+</script>
+
+</body>
+</html>
